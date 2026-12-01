@@ -1,0 +1,82 @@
+package familyquest
+
+import "time"
+
+const (
+	RoleParent = "parent"
+	RoleChild  = "child"
+)
+
+type LoginRequest struct {
+	Login    string `json:"login"`
+	Password string `json:"password"`
+}
+
+type LoginResult struct {
+	Token     string    `json:"token"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+type Family struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Timezone string `json:"timezone"`
+	OwnerID  string `json:"owner_id"`
+	Role     string `json:"role"`
+}
+
+type Season struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	StartsAt string `json:"starts_at"`
+	EndsAt   string `json:"ends_at"`
+	Status   string `json:"status"`
+}
+
+type SeasonDetail struct {
+	Season
+	Tasks []SeasonTask `json:"tasks"`
+}
+
+type SeasonTask struct {
+	ID                string           `json:"id"`
+	TaskID            string           `json:"task_id"`
+	Title             string           `json:"title"`
+	Description       string           `json:"description"`
+	Points            int64            `json:"points"`
+	ParticipationMode string           `json:"participation_mode"`
+	Slots             []SeasonTaskSlot `json:"slots"`
+}
+
+type SeasonTaskSlot struct {
+	ID             string           `json:"id"`
+	Position       int64            `json:"position"`
+	AvailableFrom  string           `json:"available_from"`
+	AvailableUntil string           `json:"available_until"`
+	Completions    []TaskCompletion `json:"completions"`
+}
+
+type TaskCompletion struct {
+	ID            string  `json:"id"`
+	MemberID      string  `json:"member_id"`
+	DisplayName   string  `json:"display_name"`
+	SlotID        string  `json:"slot_id"`
+	SeasonTaskID  string  `json:"season_task_id"`
+	TaskTitle     string  `json:"task_title"`
+	PerformedOn   string  `json:"performed_on"`
+	Status        string  `json:"status"`
+	Points        int64   `json:"points"`
+	ChildComment  string  `json:"child_comment"`
+	ParentComment string  `json:"parent_comment"`
+	ReviewedBy    *string `json:"reviewed_by"`
+	ReviewedAt    *string `json:"reviewed_at"`
+}
+
+type SubmitRequest struct {
+	PerformedOn string `json:"performed_on"`
+	Comment     string `json:"comment"`
+}
+
+type RejectRequest struct {
+	Comment string `json:"comment"`
+}
