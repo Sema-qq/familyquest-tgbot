@@ -50,6 +50,38 @@ func (c *Client) GetFamily(ctx context.Context, token string) (Family, error) {
 	return do[Family](c, ctx, http.MethodGet, "/api/v1/family", token, nil)
 }
 
+func (c *Client) ListFamilyMembers(ctx context.Context, token string) ([]FamilyMember, error) {
+	result, err := do[struct {
+		Items []FamilyMember `json:"items"`
+	}](c, ctx, http.MethodGet, "/api/v1/family/members", token, nil)
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
+}
+
+func (c *Client) CreateFamilyMember(
+	ctx context.Context,
+	token string,
+	request CreateFamilyMemberRequest,
+) (FamilyMember, error) {
+	return do[FamilyMember](c, ctx, http.MethodPost, "/api/v1/family/members", token, request)
+}
+
+func (c *Client) ListTasks(ctx context.Context, token string) ([]Task, error) {
+	result, err := do[struct {
+		Items []Task `json:"items"`
+	}](c, ctx, http.MethodGet, "/api/v1/tasks", token, nil)
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
+}
+
+func (c *Client) CreateTask(ctx context.Context, token string, request CreateTaskRequest) (Task, error) {
+	return do[Task](c, ctx, http.MethodPost, "/api/v1/task/add", token, request)
+}
+
 func (c *Client) ListSeasons(ctx context.Context, token string) ([]Season, error) {
 	result, err := do[struct {
 		Items []Season `json:"items"`
@@ -62,6 +94,41 @@ func (c *Client) ListSeasons(ctx context.Context, token string) ([]Season, error
 
 func (c *Client) GetSeason(ctx context.Context, token string, seasonID string) (SeasonDetail, error) {
 	return do[SeasonDetail](c, ctx, http.MethodGet, "/api/v1/seasons/"+url.PathEscape(seasonID), token, nil)
+}
+
+func (c *Client) CreateSeason(ctx context.Context, token string, request CreateSeasonRequest) (Season, error) {
+	return do[Season](c, ctx, http.MethodPost, "/api/v1/seasons", token, request)
+}
+
+func (c *Client) AddSeasonTask(
+	ctx context.Context,
+	token string,
+	seasonID string,
+	request AddSeasonTaskRequest,
+) (SeasonTask, error) {
+	path := "/api/v1/seasons/" + url.PathEscape(seasonID) + "/tasks"
+	return do[SeasonTask](c, ctx, http.MethodPost, path, token, request)
+}
+
+func (c *Client) ActivateSeason(ctx context.Context, token string, seasonID string) (Season, error) {
+	path := "/api/v1/seasons/" + url.PathEscape(seasonID) + "/activate"
+	return do[Season](c, ctx, http.MethodPost, path, token, nil)
+}
+
+func (c *Client) CompleteSeason(ctx context.Context, token string, seasonID string) (Season, error) {
+	path := "/api/v1/seasons/" + url.PathEscape(seasonID) + "/complete"
+	return do[Season](c, ctx, http.MethodPost, path, token, nil)
+}
+
+func (c *Client) GetSeasonResults(ctx context.Context, token string, seasonID string) ([]SeasonResult, error) {
+	path := "/api/v1/seasons/" + url.PathEscape(seasonID) + "/results"
+	result, err := do[struct {
+		Items []SeasonResult `json:"items"`
+	}](c, ctx, http.MethodGet, path, token, nil)
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
 }
 
 func (c *Client) ListCompletions(

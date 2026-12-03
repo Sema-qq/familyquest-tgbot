@@ -19,8 +19,26 @@ const dateLayout = "2006-01-02"
 type FamilyQuestClient interface {
 	Login(ctx context.Context, request familyquest.LoginRequest) (familyquest.LoginResult, error)
 	GetFamily(ctx context.Context, token string) (familyquest.Family, error)
+	ListFamilyMembers(ctx context.Context, token string) ([]familyquest.FamilyMember, error)
+	CreateFamilyMember(
+		ctx context.Context,
+		token string,
+		request familyquest.CreateFamilyMemberRequest,
+	) (familyquest.FamilyMember, error)
+	ListTasks(ctx context.Context, token string) ([]familyquest.Task, error)
+	CreateTask(ctx context.Context, token string, request familyquest.CreateTaskRequest) (familyquest.Task, error)
 	ListSeasons(ctx context.Context, token string) ([]familyquest.Season, error)
 	GetSeason(ctx context.Context, token string, seasonID string) (familyquest.SeasonDetail, error)
+	CreateSeason(ctx context.Context, token string, request familyquest.CreateSeasonRequest) (familyquest.Season, error)
+	AddSeasonTask(
+		ctx context.Context,
+		token string,
+		seasonID string,
+		request familyquest.AddSeasonTaskRequest,
+	) (familyquest.SeasonTask, error)
+	ActivateSeason(ctx context.Context, token string, seasonID string) (familyquest.Season, error)
+	CompleteSeason(ctx context.Context, token string, seasonID string) (familyquest.Season, error)
+	GetSeasonResults(ctx context.Context, token string, seasonID string) ([]familyquest.SeasonResult, error)
 	ListCompletions(ctx context.Context, token string, seasonID string, status string) ([]familyquest.TaskCompletion, error)
 	SubmitCompletion(
 		ctx context.Context,
@@ -75,6 +93,17 @@ func (c *Controller) handleMessage(ctx context.Context, bot *telegramapi.Bot, me
 		c.startLogin(ctx, bot, chatID, userID)
 		return
 	}
+	if text == "/cancel" {
+		current, ok := c.sessionStore.Get(userID)
+		if !ok || !current.Authorized(time.Now()) {
+			c.startLogin(ctx, bot, chatID, userID)
+			return
+		}
+		current = current.ResetFlow()
+		c.sessionStore.Set(userID, current)
+		c.showMenu(ctx, bot, chatID, current)
+		return
+	}
 
 	current, ok := c.sessionStore.Get(userID)
 	if !ok {
@@ -99,6 +128,18 @@ func (c *Controller) handleMessage(ctx context.Context, bot *telegramapi.Bot, me
 		c.submitCompletion(ctx, bot, chatID, userID, current, text)
 	case session.StepRejectionComment:
 		c.rejectCompletion(ctx, bot, chatID, userID, current, text)
+	case session.StepTaskTitle,
+		session.StepTaskDescription,
+		session.StepTaskPoints,
+		session.StepSeasonTitle,
+		session.StepSeasonStartsAt,
+		session.StepSeasonEndsAt,
+		session.StepScheduleDates,
+		session.StepScheduleQuota,
+		session.StepChildLogin,
+		session.StepChildDisplayName,
+		session.StepChildPassword:
+		c.handleParentFlowMessage(ctx, bot, message, current)
 	default:
 		if !current.Authorized(time.Now()) {
 			c.startLogin(ctx, bot, chatID, userID)
@@ -118,6 +159,10 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		c.startLogin(ctx, bot, chatID, userID)
 		return
 	}
+	if strings.HasPrefix(callback.Data, "menu:") {
+		current = current.ResetFlow()
+		c.sessionStore.Set(userID, current)
+	}
 
 	switch {
 	case callback.Data == callbackLogout:
@@ -125,18 +170,62 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		c.startLogin(ctx, bot, chatID, userID)
 	case callback.Data == callbackRefresh:
 		c.showMenu(ctx, bot, chatID, current)
+	case callback.Data == callbackCancel:
+		current = current.ResetFlow()
+		c.sessionStore.Set(userID, current)
+		c.showMenu(ctx, bot, chatID, current)
 	case callback.Data == callbackChildTasks:
 		if current.Role != familyquest.RoleChild {
 			c.send(ctx, bot, chatID, "Это действие доступно только ребёнку.", nil)
 			return
 		}
 		c.showChildTasks(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackChildCompletions:
+		c.showChildCompletions(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackChildResults:
+		c.showResultSeasonPicker(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackParentTasks:
+		c.showParentTasks(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackParentSeasons:
+		c.showParentSeasons(ctx, bot, chatID, userID, current)
 	case callback.Data == callbackParentReview:
 		if current.Role != familyquest.RoleParent {
 			c.send(ctx, bot, chatID, "Это действие доступно только родителю.", nil)
 			return
 		}
 		c.showPendingCompletions(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackParentResults:
+		c.showResultSeasonPicker(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackParentFamily:
+		c.showFamily(ctx, bot, chatID, userID, current)
+	case callback.Data == "task:create":
+		c.startTaskCreation(ctx, bot, chatID, userID, current)
+	case callback.Data == "season:create":
+		c.startSeasonCreation(ctx, bot, chatID, userID, current)
+	case callback.Data == "child:create":
+		c.startChildCreation(ctx, bot, chatID, userID, current)
+	case callback.Data == "task:confirm":
+		c.confirmTaskCreation(ctx, bot, chatID, userID, current)
+	case callback.Data == "season:confirm":
+		c.confirmSeasonCreation(ctx, bot, chatID, userID, current)
+	case strings.HasPrefix(callback.Data, "season:view:"):
+		c.showSeason(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season:view:"))
+	case strings.HasPrefix(callback.Data, "season:add:"):
+		c.startSeasonTaskCreation(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season:add:"))
+	case strings.HasPrefix(callback.Data, "season:activate:"):
+		c.activateSeason(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season:activate:"))
+	case strings.HasPrefix(callback.Data, "season:complete:"):
+		c.completeSeason(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season:complete:"))
+	case strings.HasPrefix(callback.Data, "result:"):
+		c.showSeasonResults(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "result:"))
+	case strings.HasPrefix(callback.Data, "season_task:pick:"):
+		c.pickSeasonTask(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season_task:pick:"))
+	case strings.HasPrefix(callback.Data, "season_task:mode:"):
+		c.pickParticipationMode(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season_task:mode:"))
+	case strings.HasPrefix(callback.Data, "season_task:schedule:"):
+		c.pickScheduleType(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season_task:schedule:"))
+	case callback.Data == "season_task:confirm":
+		c.confirmSeasonTaskCreation(ctx, bot, chatID, userID, current)
 	case strings.HasPrefix(callback.Data, "submit:"):
 		c.prepareSubmit(ctx, bot, chatID, userID, current, callback.Data)
 	case strings.HasPrefix(callback.Data, "approve:"):

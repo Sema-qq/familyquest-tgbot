@@ -13,20 +13,73 @@ const (
 	StepPassword         Step = "password"
 	StepSubmitComment    Step = "submit_comment"
 	StepRejectionComment Step = "rejection_comment"
+	StepTaskTitle        Step = "task_title"
+	StepTaskDescription  Step = "task_description"
+	StepTaskPoints       Step = "task_points"
+	StepSeasonTitle      Step = "season_title"
+	StepSeasonStartsAt   Step = "season_starts_at"
+	StepSeasonEndsAt     Step = "season_ends_at"
+	StepScheduleDates    Step = "schedule_dates"
+	StepScheduleQuota    Step = "schedule_quota"
+	StepChildLogin       Step = "child_login"
+	StepChildDisplayName Step = "child_display_name"
+	StepChildPassword    Step = "child_password"
 )
 
-type Session struct {
-	Token       string
-	ExpiresAt   time.Time
-	Role        string
+type TaskDraft struct {
+	Title       string
+	Description string
+	Points      int64
+}
+
+type SeasonDraft struct {
+	Title    string
+	StartsAt string
+	EndsAt   string
+}
+
+type SeasonTaskDraft struct {
+	SeasonID          string
+	TaskID            string
+	ParticipationMode string
+	ScheduleType      string
+	Dates             []string
+	Count             int64
+}
+
+type ChildDraft struct {
 	Login       string
-	Step        Step
-	PendingID   string
-	PendingDate string
+	DisplayName string
+}
+
+type Session struct {
+	Token           string
+	ExpiresAt       time.Time
+	Role            string
+	Login           string
+	Step            Step
+	PendingID       string
+	PendingDate     string
+	TaskDraft       TaskDraft
+	SeasonDraft     SeasonDraft
+	SeasonTaskDraft SeasonTaskDraft
+	ChildDraft      ChildDraft
 }
 
 func (s Session) Authorized(now time.Time) bool {
 	return s.Token != "" && now.Before(s.ExpiresAt)
+}
+
+func (s Session) ResetFlow() Session {
+	s.Step = StepNone
+	s.Login = ""
+	s.PendingID = ""
+	s.PendingDate = ""
+	s.TaskDraft = TaskDraft{}
+	s.SeasonDraft = SeasonDraft{}
+	s.SeasonTaskDraft = SeasonTaskDraft{}
+	s.ChildDraft = ChildDraft{}
+	return s
 }
 
 type Store interface {

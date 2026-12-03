@@ -25,6 +25,33 @@ type Family struct {
 	Role     string `json:"role"`
 }
 
+type FamilyMember struct {
+	ID          string `json:"id"`
+	UserID      string `json:"user_id"`
+	Login       string `json:"login"`
+	DisplayName string `json:"display_name"`
+	Role        string `json:"role"`
+}
+
+type CreateFamilyMemberRequest struct {
+	Login       string `json:"login"`
+	Password    string `json:"password"`
+	DisplayName string `json:"display_name"`
+}
+
+type Task struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Points      int64  `json:"points"`
+}
+
+type CreateTaskRequest struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Points      int64  `json:"points"`
+}
+
 type Season struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
@@ -36,6 +63,24 @@ type Season struct {
 type SeasonDetail struct {
 	Season
 	Tasks []SeasonTask `json:"tasks"`
+}
+
+type CreateSeasonRequest struct {
+	Title    string `json:"title"`
+	StartsAt string `json:"starts_at"`
+	EndsAt   string `json:"ends_at"`
+}
+
+type AddSeasonTaskRequest struct {
+	TaskID            string         `json:"task_id"`
+	ParticipationMode string         `json:"participation_mode"`
+	Schedule          SeasonSchedule `json:"schedule"`
+}
+
+type SeasonSchedule struct {
+	Type  string   `json:"type"`
+	Dates []string `json:"dates,omitempty"`
+	Count int64    `json:"count,omitempty"`
 }
 
 type SeasonTask struct {
@@ -79,4 +124,11 @@ type SubmitRequest struct {
 
 type RejectRequest struct {
 	Comment string `json:"comment"`
+}
+
+type SeasonResult struct {
+	MemberID      string `json:"member_id"`
+	DisplayName   string `json:"display_name"`
+	ApprovedCount int64  `json:"approved_count"`
+	Points        int64  `json:"points"`
 }
