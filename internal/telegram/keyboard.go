@@ -6,11 +6,16 @@ const (
 	callbackChildTasks       = "menu:child_tasks"
 	callbackChildCompletions = "menu:child_completions"
 	callbackChildResults     = "menu:child_results"
+	callbackChildWallet      = "menu:child_wallet"
+	callbackChildShop        = "menu:child_shop"
+	callbackChildPurchases   = "menu:child_purchases"
 	callbackParentTasks      = "menu:parent_tasks"
 	callbackParentSeasons    = "menu:parent_seasons"
 	callbackParentReview     = "menu:parent_review"
 	callbackParentResults    = "menu:parent_results"
 	callbackParentFamily     = "menu:parent_family"
+	callbackParentShop       = "menu:parent_shop"
+	callbackParentPurchases  = "menu:parent_purchases"
 	callbackRefresh          = "menu:refresh"
 	callbackCancel           = "flow:cancel"
 	callbackLogout           = "auth:logout"
@@ -21,6 +26,9 @@ func childMenu() *models.InlineKeyboardMarkup {
 		buttonRow("Мои задания", callbackChildTasks),
 		buttonRow("Мои выполнения", callbackChildCompletions),
 		buttonRow("Мои результаты", callbackChildResults),
+		buttonRow("Кошелёк", callbackChildWallet),
+		buttonRow("Магазин", callbackChildShop),
+		buttonRow("Мои покупки", callbackChildPurchases),
 		buttonRow("Обновить", callbackRefresh),
 		buttonRow("Выйти", callbackLogout),
 	)
@@ -33,6 +41,8 @@ func parentMenu() *models.InlineKeyboardMarkup {
 		buttonRow("На проверку", callbackParentReview),
 		buttonRow("Результаты", callbackParentResults),
 		buttonRow("Семья", callbackParentFamily),
+		buttonRow("Магазин", callbackParentShop),
+		buttonRow("Покупки", callbackParentPurchases),
 		buttonRow("Обновить", callbackRefresh),
 		buttonRow("Выйти", callbackLogout),
 	)

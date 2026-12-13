@@ -132,3 +132,47 @@ type SeasonResult struct {
 	ApprovedCount int64  `json:"approved_count"`
 	Points        int64  `json:"points"`
 }
+
+type Wallet struct {
+	ID               string `json:"id"`
+	Balance          int64  `json:"balance"`
+	ReservedBalance  int64  `json:"reserved_balance"`
+	AvailableBalance int64  `json:"available_balance"`
+}
+
+type ShopProduct struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Category    string `json:"category"`
+	Price       int64  `json:"price"`
+	Active      bool   `json:"active"`
+}
+
+type CreateShopProductRequest struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Category    string `json:"category"`
+	Price       int64  `json:"price"`
+}
+
+type ProductSnapshot struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Category    string `json:"category"`
+	Price       int64  `json:"price"`
+}
+
+type Purchase struct {
+	ID           string          `json:"id"`
+	MemberID     string          `json:"member_id"`
+	Status       string          `json:"status"`
+	Amount       int64           `json:"amount"`
+	Product      ProductSnapshot `json:"product"`
+	ProcessedBy  *string         `json:"processed_by"`
+	ProcessingAt *time.Time      `json:"processing_at"`
+	CompletedAt  *time.Time      `json:"completed_at"`
+	CancelledAt  *time.Time      `json:"cancelled_at"`
+	CreatedAt    time.Time       `json:"created_at"`
+}

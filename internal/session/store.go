@@ -8,22 +8,26 @@ import (
 type Step string
 
 const (
-	StepNone             Step = ""
-	StepLogin            Step = "login"
-	StepPassword         Step = "password"
-	StepSubmitComment    Step = "submit_comment"
-	StepRejectionComment Step = "rejection_comment"
-	StepTaskTitle        Step = "task_title"
-	StepTaskDescription  Step = "task_description"
-	StepTaskPoints       Step = "task_points"
-	StepSeasonTitle      Step = "season_title"
-	StepSeasonStartsAt   Step = "season_starts_at"
-	StepSeasonEndsAt     Step = "season_ends_at"
-	StepScheduleDates    Step = "schedule_dates"
-	StepScheduleQuota    Step = "schedule_quota"
-	StepChildLogin       Step = "child_login"
-	StepChildDisplayName Step = "child_display_name"
-	StepChildPassword    Step = "child_password"
+	StepNone               Step = ""
+	StepLogin              Step = "login"
+	StepPassword           Step = "password"
+	StepSubmitComment      Step = "submit_comment"
+	StepRejectionComment   Step = "rejection_comment"
+	StepTaskTitle          Step = "task_title"
+	StepTaskDescription    Step = "task_description"
+	StepTaskPoints         Step = "task_points"
+	StepSeasonTitle        Step = "season_title"
+	StepSeasonStartsAt     Step = "season_starts_at"
+	StepSeasonEndsAt       Step = "season_ends_at"
+	StepScheduleDates      Step = "schedule_dates"
+	StepScheduleQuota      Step = "schedule_quota"
+	StepChildLogin         Step = "child_login"
+	StepChildDisplayName   Step = "child_display_name"
+	StepChildPassword      Step = "child_password"
+	StepProductTitle       Step = "product_title"
+	StepProductDescription Step = "product_description"
+	StepProductCategory    Step = "product_category"
+	StepProductPrice       Step = "product_price"
 )
 
 type TaskDraft struct {
@@ -52,6 +56,13 @@ type ChildDraft struct {
 	DisplayName string
 }
 
+type ProductDraft struct {
+	Title       string
+	Description string
+	Category    string
+	Price       int64
+}
+
 type Session struct {
 	Token           string
 	ExpiresAt       time.Time
@@ -64,6 +75,7 @@ type Session struct {
 	SeasonDraft     SeasonDraft
 	SeasonTaskDraft SeasonTaskDraft
 	ChildDraft      ChildDraft
+	ProductDraft    ProductDraft
 }
 
 func (s Session) Authorized(now time.Time) bool {
@@ -79,6 +91,7 @@ func (s Session) ResetFlow() Session {
 	s.SeasonDraft = SeasonDraft{}
 	s.SeasonTaskDraft = SeasonTaskDraft{}
 	s.ChildDraft = ChildDraft{}
+	s.ProductDraft = ProductDraft{}
 	return s
 }
 

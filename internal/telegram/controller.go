@@ -53,6 +53,14 @@ type FamilyQuestClient interface {
 		completionID string,
 		request familyquest.RejectRequest,
 	) (familyquest.TaskCompletion, error)
+	GetWallet(ctx context.Context, token string) (familyquest.Wallet, error)
+	ListShopProducts(ctx context.Context, token string) ([]familyquest.ShopProduct, error)
+	CreateShopProduct(ctx context.Context, token string, request familyquest.CreateShopProductRequest) (familyquest.ShopProduct, error)
+	CreatePurchase(ctx context.Context, token string, productID string) (familyquest.Purchase, error)
+	ListPurchases(ctx context.Context, token string) ([]familyquest.Purchase, error)
+	ProcessPurchase(ctx context.Context, token string, purchaseID string) (familyquest.Purchase, error)
+	CompletePurchase(ctx context.Context, token string, purchaseID string) (familyquest.Purchase, error)
+	CancelPurchase(ctx context.Context, token string, purchaseID string) (familyquest.Purchase, error)
 }
 
 type SessionStore interface {
@@ -138,7 +146,11 @@ func (c *Controller) handleMessage(ctx context.Context, bot *telegramapi.Bot, me
 		session.StepScheduleQuota,
 		session.StepChildLogin,
 		session.StepChildDisplayName,
-		session.StepChildPassword:
+		session.StepChildPassword,
+		session.StepProductTitle,
+		session.StepProductDescription,
+		session.StepProductCategory,
+		session.StepProductPrice:
 		c.handleParentFlowMessage(ctx, bot, message, current)
 	default:
 		if !current.Authorized(time.Now()) {
@@ -184,6 +196,12 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		c.showChildCompletions(ctx, bot, chatID, userID, current)
 	case callback.Data == callbackChildResults:
 		c.showResultSeasonPicker(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackChildWallet:
+		c.showWallet(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackChildShop:
+		c.showChildShop(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackChildPurchases:
+		c.showPurchases(ctx, bot, chatID, userID, current)
 	case callback.Data == callbackParentTasks:
 		c.showParentTasks(ctx, bot, chatID, userID, current)
 	case callback.Data == callbackParentSeasons:
@@ -198,6 +216,10 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		c.showResultSeasonPicker(ctx, bot, chatID, userID, current)
 	case callback.Data == callbackParentFamily:
 		c.showFamily(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackParentShop:
+		c.showParentShop(ctx, bot, chatID, userID, current)
+	case callback.Data == callbackParentPurchases:
+		c.showPurchases(ctx, bot, chatID, userID, current)
 	case callback.Data == "task:create":
 		c.startTaskCreation(ctx, bot, chatID, userID, current)
 	case callback.Data == "season:create":
@@ -208,6 +230,20 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		c.confirmTaskCreation(ctx, bot, chatID, userID, current)
 	case callback.Data == "season:confirm":
 		c.confirmSeasonCreation(ctx, bot, chatID, userID, current)
+	case callback.Data == "product:create":
+		c.startProductCreation(ctx, bot, chatID, userID, current)
+	case callback.Data == "product:confirm":
+		c.confirmProductCreation(ctx, bot, chatID, userID, current)
+	case strings.HasPrefix(callback.Data, "product:view:"):
+		c.showShopProduct(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "product:view:"))
+	case strings.HasPrefix(callback.Data, "purchase:create:"):
+		c.createPurchase(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "purchase:create:"))
+	case strings.HasPrefix(callback.Data, "purchase:process:"):
+		c.processPurchase(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "purchase:process:"))
+	case strings.HasPrefix(callback.Data, "purchase:complete:"):
+		c.completePurchase(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "purchase:complete:"))
+	case strings.HasPrefix(callback.Data, "purchase:cancel:"):
+		c.cancelPurchase(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "purchase:cancel:"))
 	case strings.HasPrefix(callback.Data, "season:view:"):
 		c.showSeason(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "season:view:"))
 	case strings.HasPrefix(callback.Data, "season:add:"):

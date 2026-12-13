@@ -176,6 +176,58 @@ func (c *Client) RejectCompletion(
 	return do[TaskCompletion](c, ctx, http.MethodPost, path, token, request)
 }
 
+func (c *Client) GetWallet(ctx context.Context, token string) (Wallet, error) {
+	return do[Wallet](c, ctx, http.MethodGet, "/api/v1/wallet", token, nil)
+}
+
+func (c *Client) ListShopProducts(ctx context.Context, token string) ([]ShopProduct, error) {
+	result, err := do[struct {
+		Items []ShopProduct `json:"items"`
+	}](c, ctx, http.MethodGet, "/api/v1/shop/products", token, nil)
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
+}
+
+func (c *Client) CreateShopProduct(
+	ctx context.Context,
+	token string,
+	request CreateShopProductRequest,
+) (ShopProduct, error) {
+	return do[ShopProduct](c, ctx, http.MethodPost, "/api/v1/shop/products", token, request)
+}
+
+func (c *Client) CreatePurchase(ctx context.Context, token string, productID string) (Purchase, error) {
+	path := "/api/v1/shop/products/" + url.PathEscape(productID) + "/purchase"
+	return do[Purchase](c, ctx, http.MethodPost, path, token, nil)
+}
+
+func (c *Client) ListPurchases(ctx context.Context, token string) ([]Purchase, error) {
+	result, err := do[struct {
+		Items []Purchase `json:"items"`
+	}](c, ctx, http.MethodGet, "/api/v1/shop/purchases", token, nil)
+	if err != nil {
+		return nil, err
+	}
+	return result.Items, nil
+}
+
+func (c *Client) ProcessPurchase(ctx context.Context, token string, purchaseID string) (Purchase, error) {
+	path := "/api/v1/shop/purchases/" + url.PathEscape(purchaseID) + "/processing"
+	return do[Purchase](c, ctx, http.MethodPost, path, token, nil)
+}
+
+func (c *Client) CompletePurchase(ctx context.Context, token string, purchaseID string) (Purchase, error) {
+	path := "/api/v1/shop/purchases/" + url.PathEscape(purchaseID) + "/complete"
+	return do[Purchase](c, ctx, http.MethodPost, path, token, nil)
+}
+
+func (c *Client) CancelPurchase(ctx context.Context, token string, purchaseID string) (Purchase, error) {
+	path := "/api/v1/shop/purchases/" + url.PathEscape(purchaseID) + "/cancel"
+	return do[Purchase](c, ctx, http.MethodPost, path, token, nil)
+}
+
 func do[T any](
 	c *Client,
 	ctx context.Context,

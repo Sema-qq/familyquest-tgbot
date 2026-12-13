@@ -530,6 +530,45 @@ func (c *Controller) handleParentFlowMessage(
 		current = current.ResetFlow()
 		c.sessionStore.Set(userID, current)
 		c.send(ctx, bot, chatID, "Ребёнок "+member.DisplayName+" добавлен.", parentMenu())
+	case session.StepProductTitle:
+		if text == "" {
+			c.send(ctx, bot, chatID, "Название не может быть пустым.", cancelKeyboard())
+			return
+		}
+		current.ProductDraft.Title = text
+		current.Step = session.StepProductDescription
+		c.sessionStore.Set(userID, current)
+		c.send(ctx, bot, chatID, "Введите описание или отправьте - без описания.", cancelKeyboard())
+	case session.StepProductDescription:
+		if text == "-" {
+			text = ""
+		}
+		current.ProductDraft.Description = text
+		current.Step = session.StepProductCategory
+		c.sessionStore.Set(userID, current)
+		c.send(ctx, bot, chatID, "Введите категорию, например games или money.", cancelKeyboard())
+	case session.StepProductCategory:
+		if text == "" {
+			c.send(ctx, bot, chatID, "Категория не может быть пустой.", cancelKeyboard())
+			return
+		}
+		current.ProductDraft.Category = text
+		current.Step = session.StepProductPrice
+		c.sessionStore.Set(userID, current)
+		c.send(ctx, bot, chatID, "Введите стоимость в баллах.", cancelKeyboard())
+	case session.StepProductPrice:
+		price, err := strconv.ParseInt(text, 10, 64)
+		if err != nil || price <= 0 {
+			c.send(ctx, bot, chatID, "Стоимость должна быть целым числом больше нуля.", cancelKeyboard())
+			return
+		}
+		current.ProductDraft.Price = price
+		current.Step = session.StepNone
+		c.sessionStore.Set(userID, current)
+		c.send(ctx, bot, chatID, formatProductDraft(current.ProductDraft), inlineKeyboard(
+			buttonRow("Создать", "product:confirm"),
+			buttonRow("Отмена", callbackCancel),
+		))
 	}
 }
 
@@ -661,6 +700,16 @@ func formatSeasonDraft(draft session.SeasonDraft) string {
 		draft.Title,
 		draft.StartsAt,
 		draft.EndsAt,
+	)
+}
+
+func formatProductDraft(draft session.ProductDraft) string {
+	return fmt.Sprintf(
+		"Создать товар?\nНазвание: %s\nОписание: %s\nКатегория: %s\nСтоимость: %d баллов",
+		draft.Title,
+		valueOrDash(draft.Description),
+		draft.Category,
+		draft.Price,
 	)
 }
 
