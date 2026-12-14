@@ -251,6 +251,7 @@ func (c *Controller) pickParticipationMode(
 	current.SeasonTaskDraft.ParticipationMode = mode
 	c.sessionStore.Set(userID, current)
 	c.send(ctx, bot, chatID, "Выберите расписание.", inlineKeyboard(
+		buttonRow("Каждый день сезона", "season_task:schedule:daily"),
 		buttonRow("Конкретные даты", "season_task:schedule:dates"),
 		buttonRow("Количество за сезон", "season_task:schedule:quota"),
 		buttonRow("Отмена", callbackCancel),
@@ -267,6 +268,10 @@ func (c *Controller) pickScheduleType(
 ) {
 	current.SeasonTaskDraft.ScheduleType = scheduleType
 	switch scheduleType {
+	case "daily":
+		current.Step = session.StepNone
+		c.sessionStore.Set(userID, current)
+		c.showSeasonTaskConfirmation(ctx, bot, chatID, current)
 	case "dates":
 		current.Step = session.StepScheduleDates
 		c.sessionStore.Set(userID, current)
@@ -544,18 +549,13 @@ func (c *Controller) handleParentFlowMessage(
 			text = ""
 		}
 		current.ProductDraft.Description = text
-		current.Step = session.StepProductCategory
+		current.Step = session.StepNone
 		c.sessionStore.Set(userID, current)
-		c.send(ctx, bot, chatID, "Введите категорию, например games или money.", cancelKeyboard())
-	case session.StepProductCategory:
-		if text == "" {
-			c.send(ctx, bot, chatID, "Категория не может быть пустой.", cancelKeyboard())
-			return
-		}
-		current.ProductDraft.Category = text
-		current.Step = session.StepProductPrice
-		c.sessionStore.Set(userID, current)
-		c.send(ctx, bot, chatID, "Введите стоимость в баллах.", cancelKeyboard())
+		c.send(ctx, bot, chatID, "Выберите категорию товара.", inlineKeyboard(
+			buttonRow("Игры", "product:category:games"),
+			buttonRow("Деньги", "product:category:money"),
+			buttonRow("Отмена", callbackCancel),
+		))
 	case session.StepProductPrice:
 		price, err := strconv.ParseInt(text, 10, 64)
 		if err != nil || price <= 0 {
@@ -629,7 +629,9 @@ func (c *Controller) showSeasonTaskConfirmation(
 ) {
 	draft := current.SeasonTaskDraft
 	text := "Добавить задание в сезон?\nРежим: " + participationModeLabel(draft.ParticipationMode)
-	if draft.ScheduleType == "dates" {
+	if draft.ScheduleType == "daily" {
+		text += "\nРасписание: каждый день сезона"
+	} else if draft.ScheduleType == "dates" {
 		text += "\nДаты: " + strings.Join(draft.Dates, ", ")
 	} else {
 		text += fmt.Sprintf("\nКоличество выполнений: %d", draft.Count)

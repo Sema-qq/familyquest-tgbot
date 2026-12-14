@@ -149,7 +149,6 @@ func (c *Controller) handleMessage(ctx context.Context, bot *telegramapi.Bot, me
 		session.StepChildPassword,
 		session.StepProductTitle,
 		session.StepProductDescription,
-		session.StepProductCategory,
 		session.StepProductPrice:
 		c.handleParentFlowMessage(ctx, bot, message, current)
 	default:
@@ -186,6 +185,8 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		current = current.ResetFlow()
 		c.sessionStore.Set(userID, current)
 		c.showMenu(ctx, bot, chatID, current)
+	case callback.Data == callbackSubmitWithoutComment:
+		c.submitCompletion(ctx, bot, chatID, userID, current, "")
 	case callback.Data == callbackChildTasks:
 		if current.Role != familyquest.RoleChild {
 			c.send(ctx, bot, chatID, "Это действие доступно только ребёнку.", nil)
@@ -234,6 +235,8 @@ func (c *Controller) handleCallback(ctx context.Context, bot *telegramapi.Bot, c
 		c.startProductCreation(ctx, bot, chatID, userID, current)
 	case callback.Data == "product:confirm":
 		c.confirmProductCreation(ctx, bot, chatID, userID, current)
+	case strings.HasPrefix(callback.Data, "product:category:"):
+		c.pickProductCategory(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "product:category:"))
 	case strings.HasPrefix(callback.Data, "product:view:"):
 		c.showShopProduct(ctx, bot, chatID, userID, current, strings.TrimPrefix(callback.Data, "product:view:"))
 	case strings.HasPrefix(callback.Data, "purchase:create:"):
@@ -392,7 +395,16 @@ func (c *Controller) prepareSubmit(
 	current.PendingID = parts[1]
 	current.PendingDate = parts[2]
 	c.sessionStore.Set(userID, current)
-	c.send(ctx, bot, chatID, "Напишите комментарий к выполнению или отправьте - без комментария.", nil)
+	c.send(
+		ctx,
+		bot,
+		chatID,
+		"Напишите комментарий к выполнению или отправьте без комментария.",
+		inlineKeyboard(
+			buttonRow("Отправить без комментария", callbackSubmitWithoutComment),
+			buttonRow("Отмена", callbackCancel),
+		),
+	)
 }
 
 func (c *Controller) submitCompletion(

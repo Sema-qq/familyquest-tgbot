@@ -26,7 +26,6 @@ const (
 	StepChildPassword      Step = "child_password"
 	StepProductTitle       Step = "product_title"
 	StepProductDescription Step = "product_description"
-	StepProductCategory    Step = "product_category"
 	StepProductPrice       Step = "product_price"
 )
 
